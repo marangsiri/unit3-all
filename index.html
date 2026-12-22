@@ -695,12 +695,13 @@ function quiz(box,id,qs,o={}){
   box.innerHTML=qs.map((q,i)=>`<div class="q">${q.head?`<h2>${q.head}</h2>`:''}<div class="row"><b>${i+1}.</b> <span class="say" data-say="${esc(q.say||q.prompt)}">${esc(q.prompt)}</span></div>${q.img?`<img class="pic" style="max-width:300px;margin:8px auto" src="${q.img}" alt="">`:''}
   <div class="opts ${q.chips?'chips':''}">${q.options.map((op,k)=>`<button type="button" data-q="${i}" data-k="${k}" class="${done?(k===q.correct?'ok':ans[i]===k?'no':''):ans[i]===k?'sel':''}" ${done?'disabled':''}>${esc(op)}</button>`).join('')}</div>
   ${done?`<p class="why">${right(q,i)?'✅ ถูกต้อง':'💡 เฉลย: <b>'+esc(q.options[q.correct])+'</b>'} · ${esc(q.explanation||'')}</p>`:''}</div>`).join('')
-  +(done?`<div class="score">ได้ ${qs.filter(right).length} / ${qs.length} ⭐</div><button type="button" class="sun" data-again>ทำอีกครั้ง</button>`:`<button type="button" class="pink" data-check>ตรวจคำตอบและส่งคะแนน</button>`);
+  +(done?`<div class="score">ได้ ${qs.filter(right).length} / ${qs.length} ⭐</div><button type="button" class="sun" data-again>ทำอีกครั้ง</button>${o.kind?'<button type="button" class="pink" data-resend>📤 ส่งคะแนนให้ครูอีกครั้ง</button>':''}`:`<button type="button" class="pink" data-check>ตรวจคำตอบและส่งคะแนน</button>`);
   $$('[data-k]',box).forEach(b=>b.onclick=()=>{ans[+b.dataset.q]=+b.dataset.k;LS.set('eb-a-'+id+sid(),ans);$$(`[data-q="${b.dataset.q}"]`,box).forEach(x=>x.classList.toggle('sel',x===b))});
   const c=$('[data-check]',box);if(c)c.onclick=()=>{if(!hasName()){toast('กรอกชื่อ ชั้น เลขที่ ที่หน้าปกก่อน คำตอบยังอยู่ครบ');return}const miss=qs.findIndex((q,i)=>ans[i]==null);if(miss>=0){toast('ยังไม่ได้ตอบข้อ '+(miss+1));$$('.q',box)[miss].scrollIntoView({behavior:'smooth',block:'center'});return}
    done=true;LS.set('eb-d-'+id+sid(),true);draw();const n=qs.filter(right).length;party();$('.score',box).scrollIntoView({behavior:'smooth',block:'center'});
    if(o.kind)send(o.kind,n,qs.length,{activity:o.name});
    else{const r=LS.get('eb-res',{}),who=JSON.stringify(student());if(r.who!==who){r.who=who;r.a={}}r.a[id]=[n,qs.length];LS.set('eb-res',r);const v=Object.values(r.a);send('lesson',v.reduce((x,y)=>x+y[0],0),v.reduce((x,y)=>x+y[1],0),{activity:o.name,parts:r.a})}};
+  const r=$('[data-resend]',box);if(r)r.onclick=()=>send(o.kind,qs.filter(right).length,qs.length,{activity:o.name});
   const a=$('[data-again]',box);if(a)a.onclick=()=>{ans.length=0;done=false;LS.set('eb-a-'+id+sid(),[]);LS.set('eb-d-'+id+sid(),false);draw();o.reset&&o.reset()};
  }
  draw();
