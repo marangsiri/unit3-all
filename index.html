@@ -122,6 +122,7 @@ button.no,.opts button.no{opacity:1;background:linear-gradient(#ffece7,#ffcfc4);
 
 /* ---------- role play ---------- */
 .roles{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.roles .bigcam{flex:1 0 100%;min-height:62px;font-size:1.25rem}
 .line{display:flex;gap:10px;align-items:flex-start;margin:12px 0;padding:2px;border-radius:18px;transition:box-shadow .2s}
 .line.B{flex-direction:row-reverse}
 .line>.who{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:600;
@@ -150,11 +151,6 @@ button.no,.opts button.no{opacity:1;background:linear-gradient(#ffece7,#ffcfc4);
 .cambox video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .nocam{position:relative;max-width:420px;margin:0;padding:16px 22px;text-align:center;font-size:1.1rem;color:#fff}
 .camx{position:absolute;top:8px;right:8px;min-height:44px;padding:4px 16px}
-.eyes{position:absolute;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.eyes[hidden]{display:none}
-.eyes span{padding:4px 12px;border:2px solid #fff;border-radius:16px;background:#fff;color:var(--navy);font-size:.95rem;font-weight:700}
-.eyes .on{background:#7fdfb2;box-shadow:none;outline:0}
-.see{display:block;padding:2px 0}
 .campanel{flex:0 1 auto;max-height:56%;overflow:auto;padding:14px 16px 16px;text-align:center;background:var(--cream);border:5px solid #fff;border-radius:30px;box-shadow:0 0 0 3px #ffc4d3,var(--lift)}
 .cam.done .cambox{flex-grow:.4}
 .cam.done .campanel{flex:1 1 0;max-height:none}
@@ -425,7 +421,7 @@ body.on-cover #wrap{padding-bottom:30px}
  .prize.win{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
  .win>img{width:min(100%,260px)}
 }
-@media(min-width:1180px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1180px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.gtile{grid-column:span 2}.gt .name{font-size:1.4rem}}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
  .petal{display:none}
@@ -904,25 +900,8 @@ const BLANK={l4:['left','right','second floor'],l5:['cafeteria','library','main 
 const fixQ=q=>q.options?q:Object.assign({},q,{options:BLANK[q.id],correct:BLANK[q.id].indexOf(q.correct),chips:1});
 
 /* ---------- role-play on camera ---------- */
-/* A free AI (MediaPipe) looks at the camera on this device: the picture is never recorded or sent.
-   Pass or not yet comes from the speech; what the AI sees gives advice and can only help the student.
-   Keep version 0.10.21: from 1.x on the library reports usage to Google. */
-const AIJS='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',AIMODEL='https://storage.googleapis.com/mediapipe-models/';
-let eyes=null;
-async function model(path){const u=AIMODEL+path,get=async()=>{const r=await fetch(u);if(!r.ok)throw Error('model');return r};let r;
- try{const c=await caches.open('eb-ai');r=await c.match(u);if(!r){r=await get();await c.put(u,r.clone())}}catch(e){r=await get()} /* kept on the device, so it loads only once */
- return new Uint8Array(await r.arrayBuffer())}
-const loadEyes=()=>eyes=eyes||(async()=>{const m=await import(AIJS+'/vision_bundle.mjs'),w=await m.FilesetResolver.forVisionTasks(AIJS+'/wasm');
- const o={hand:null,face:await m.FaceLandmarker.createFromOptions(w,{baseOptions:{modelAssetBuffer:await model('face_landmarker/face_landmarker/float16/1/face_landmarker.task')},runningMode:'VIDEO',numFaces:2,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true})};
- model('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task').then(b=>m.HandLandmarker.createFromOptions(w,{baseOptions:{modelAssetBuffer:b},runningMode:'VIDEO',numHands:4})).then(h=>{o.hand=h}).catch(()=>{});
- return o})().catch(e=>{eyes=null;throw e});
-/* what the AI saw during one act, as [seen, praise, advice]; null when it had no time to look */
-function bodyTalk(s,pair){if(s.t<4)return null;if(!s.any)return [];
- const r=[pair?[s.two>=s.t*.25,'เห็นหน้าครบทั้งสองคน','ขยับเข้ามาใกล้กัน ให้เห็นหน้าครบทั้งสองคน']:[s.any>=s.t*.6,'อยู่ในกล้องตลอดบท','ยืนให้เห็นหน้าในกล้องตลอดบท'],
-  [s.up>=s.any*.5,'เงยหน้าคุย ดูมั่นใจ','เงยหน้าขึ้นอีกนิด มองกล้องหรือมองเพื่อน'],
-  [s.smile>=(s.t<12?1:2),'ยิ้มแย้ม สีหน้าเป็นมิตร','ลองยิ้มตอนทักทายและตอนขอบคุณ']];
- if(s.ht>=4)r.push([s.hand>=(s.ht<12?1:2),'ใช้มือประกอบท่าทาง','ลองใช้มือช่วย เช่น โบกมือทัก หรือชี้บอกทาง']);
- return r}
+/* The picture stays on this device: it is never recorded, sent or analysed. The result comes only from what the microphone understood,
+   is shown on screen, and is not saved or sent to the score sheet (the teacher asked for this on 2026-12-24). */
 const NUM={1:'one',2:'two',3:'three',5:'five',7:'seven',10:'ten',30:'thirty',35:'thirty five',40:'forty',50:'fifty'};
 const tokens=s=>s.toLowerCase().replace(/[’']/g,'').replace(/\d+/g,d=>NUM[d]||d).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
 /* same word, or one that sounds close enough: an accent or a dropped ending still counts */
@@ -940,9 +919,9 @@ let camOff=()=>{};
 function camStage(title,id,items){
  camOff();stop();
  const c=document.createElement('div'),html=document.documentElement;c.className='cam';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');c.setAttribute('aria-label','แสดงบทบาทหน้ากล้อง');
- c.innerHTML='<div class="cambox"><video playsinline muted autoplay></video><p class="nocam">📷 กำลังเปิดกล้อง กดอนุญาตได้เลย</p><div class="eyes" aria-hidden="true" hidden></div><button type="button" class="camx">✕ ปิดกล้อง</button></div><div class="campanel"></div>';
+ c.innerHTML='<div class="cambox"><video playsinline muted autoplay></video><p class="nocam">📷 กำลังเปิดกล้อง กดอนุญาตได้เลย</p><button type="button" class="camx">✕ ปิดกล้อง</button></div><div class="campanel"></div>';
  document.body.append(c);html.classList.add('cam-on');
- const v=$('video',c),no=$('.nocam',c),pan=$('.campanel',c);let stream=null,closed=false,seen=null;v.muted=true;v.onpause=()=>{if(!closed)v.play().catch(()=>{})};
+ const v=$('video',c),no=$('.nocam',c),pan=$('.campanel',c);let stream=null,closed=false;v.muted=true;v.onpause=()=>{if(!closed)v.play().catch(()=>{})};
  const esckey=e=>{if(e.key==='Escape')camOff()};addEventListener('keydown',esckey);
  camOff=()=>{closed=true;stop();if(stream)stream.getTracks().forEach(t=>t.stop());c.remove();html.classList.remove('cam-on');removeEventListener('keydown',esckey);camOff=()=>{}};
  $('.camx',c).onclick=()=>camOff();
@@ -953,31 +932,15 @@ function camStage(title,id,items){
   catch(e){try{s=await ask(false)}catch(e2){no.textContent='ยังเปิดกล้องไม่ได้ กดอนุญาตกล้องในเบราว์เซอร์ก่อน ระหว่างนี้แสดงบทแบบฟังเสียงได้เลย';return}}
   s.getAudioTracks().forEach(t=>{t.stop();s.removeTrack(t)});
   if(closed){s.getTracks().forEach(t=>t.stop());return}
-  stream=s;v.srcObject=s;no.hidden=true;v.play().catch(()=>{});watch()}
- /* the AI looks about twice a second: once for faces, once for hands */
- async function watch(){const box=$('.eyes',c);box.hidden=false;box.innerHTML='<span>🤖 กำลังเปิด AI ดูท่าทาง…</span>';let e;
-  const off=()=>{box.innerHTML='<span>🤖 เครื่องนี้เปิด AI ดูภาพไม่ได้ ให้ผลจากเสียงแทน</span>';setTimeout(()=>{box.hidden=true},5000)};
-  try{e=await loadEyes()}catch(x){return off()}
-  let turn=0,bad=0,n=0,smile=false,hand=false,took=0;
-  while(!closed){await wait(Math.max(240,took*2));if(closed)return;if(v.readyState<2||document.hidden)continue; /* a slow phone looks less often, so the talk stays smooth */
-   const t0=performance.now();
-   try{if(turn++%2&&e.hand){hand=e.hand.detectForVideo(v,performance.now()).landmarks.length>0;if(seen){seen.ht++;if(hand)seen.hand++}}
-    else{const r=e.face.detectForVideo(v,performance.now());n=r.faceLandmarks.length;
-     smile=r.faceBlendshapes.some(f=>f.categories.reduce((a,x)=>a+(/^mouthSmile/.test(x.categoryName)?x.score:0),0)>.7);
-     if(seen){seen.t++;if(n){seen.any++;if(n>1)seen.two++;if(smile)seen.smile++;
-      if(r.facialTransformationMatrixes.some(m=>m.data[9]>-.45))seen.up++}}} /* data[9]: how far the face points up or down */
-    bad=0}catch(x){if(++bad>4)return off()}
-   took=performance.now()-t0;
-   box.innerHTML=`<span class="${n?'on':''}">🤖 ${n?'เห็น '+n+' คน':'ยังไม่เห็นหน้า'}</span><span class="${smile?'on':''}">😊 ยิ้ม</span>${e.hand?`<span class="${hand?'on':''}">👋 ใช้มือ</span>`:''}`}}
+  stream=s;v.srcObject=s;no.hidden=true;v.play().catch(()=>{})}
  function ready(note){c.classList.remove('done');pan.innerHTML=`<h2>🎬 ${esc(title)}</h2><p class="camnote">${note||'ยืนให้เห็นหน้าทุกคนในกล้อง แล้วเลือกแบบที่จะเล่น'}</p>
   <div class="campick"><button type="button" class="pink" data-as="AB">👫 เล่นเป็นคู่ พูดทั้ง A และ B</button><button type="button" data-as="A">🙋 คนเดียว ฉันเป็น A</button><button type="button" data-as="B">🙋 คนเดียว ฉันเป็น B</button></div>
-  <p class="th">🔒 AI ดูภาพในเครื่องนี้เท่านั้น ภาพไม่ถูกบันทึกและไม่ถูกส่งไปไหน</p>`;
+  <p class="th">🔒 แค่ดูและฟังแล้วบอกผลบนจอ เว็บนี้ไม่บันทึกภาพ เสียง ชื่อ หรือผลของรอบนี้</p>`;
   $$('[data-as]',pan).forEach(b=>b.onclick=()=>act(b.dataset.as))}
  async function act(as){stop();c.classList.remove('done');const my=token,L=items(),parts=[];let deaf=false;
   const off=()=>{if(my===token)return false;if(!closed)ready('หยุดแล้ว พร้อมเมื่อไรเริ่มใหม่ได้เลย');return true};
   for(const n of [3,2,1]){pan.innerHTML=`<div class="count">${n}</div><p class="camnote">เตรียมตัวนะ</p>`;beep(520,0,.15,.08);await wait(750);if(off())return}
   pan.innerHTML='<div class="count">Action!</div>';beep(1040,0,.35,.09);await wait(600);if(off())return;
-  seen={t:0,any:0,two:0,up:0,smile:0,ht:0,hand:0};
   for(let i=0;i<L.length;i++){const l=L[i],mine=as.includes(l.who),ms=lineMs(l.text);
    pan.innerHTML=`<div class="camnow ${l.who}"><span class="who">${l.who}</span><p class="camline">${esc(l.text)}</p></div><div class="act"><div class="go">${mine?`<i class="dot">🎤</i> ${as==='AB'?'ตาของ '+l.who:'ตาเธอแล้ว'} พูดได้เลย`:'🔊 ฟังคู่สนทนา'}</div><div class="meter"></div></div>
     <div class="camfoot"><span>${i+1} / ${L.length}</span><button type="button" class="halt" data-camstop>⏹ หยุด</button></div>`;
@@ -988,33 +951,32 @@ function camStage(title,id,items){
    else{const t0=Date.now();await speak(l.text,{male:l.male});if(off())return;if(Date.now()-t0<400){await wait(ms*.7);if(off())return}}
    await wait(200);if(off())return}
   result(parts,as,deaf)}
- function result(parts,as,deaf){const body=seen&&bodyTalk(seen,as==='AB'),nice=(body||[]).filter(x=>x[0]).length;seen=null;c.classList.add('done');mark();
+ function result(parts,as,deaf){c.classList.add('done');mark();
   const again='<div class="campick"><button type="button" class="sun" data-re>🔁 แสดงอีกครั้ง</button><button type="button" data-end>เสร็จแล้ว</button></div>';
   const bind=()=>{pan.scrollTop=0;$('[data-re]',pan).onclick=()=>ready();$('[data-end]',pan).onclick=()=>camOff()};
   if(deaf&&!parts.some(p=>p.heard)){pan.innerHTML=`<h2>👏 แสดงจบแล้ว</h2><p class="camnote">ไมค์ใช้ไม่ได้ ระบบเลยยังไม่ได้ยินเสียงและยังให้ผลไม่ได้ ลองกดอนุญาตไมค์ หรือเปิดด้วย Chrome หรือ Safari แล้วแสดงอีกครั้งนะ</p>${again}`;return bind()}
-  const j=judge(parts),n=j.list.length,alone=j.pass;if(nice&&j.good&&j.score+.1*nice/body.length>=PASS)j.pass=true; /* good body language tips a close call the kind way */
-  const en=j.pass?'Great job! You passed!':'Good try! Let’s do it one more time.';
+  const j=judge(parts),n=j.list.length,en=j.pass?'Great job! You passed!':'Good try! Let’s do it one more time.';
   const chip=t=>`<button type="button" class="say" data-say="${esc(t)}">${esc(t)}</button>`,tips=[];
-  if(body)tips.push(body.length?`<b>🤖 AI ดูท่าทาง ได้ ${nice} จาก ${body.length}</b>${body.map(x=>`<span class="see">${x[0]?'✅ '+x[1]:'💡 '+x[2]}</span>`).join('')}`:'<b>🤖 AI ยังไม่เห็นหน้าเลย</b> รอบหน้าลองเปิดไฟ หรือขยับเข้ามาใกล้กล้องอีกนิด');
   if(j.best&&j.best.frac>=.5)tips.push(`<b>👍 ทำได้ดี</b> ประโยคนี้ฟังชัดมาก ${chip(j.best.text)}`);
   if(j.miss.length)tips.push(`<b>🗣️ ลองฝึกคำนี้อีกนิด</b> แตะฟังแล้วพูดตาม ${j.miss.map(chip).join('')}`);
   if(j.silent.length)tips.push(`<b>🔈 ยังไม่ได้ยินประโยคนี้</b> รอบหน้าพูดให้ดังขึ้นและอยู่ใกล้ไมค์ ${j.silent.map(x=>chip(x.text)).join('')}`);
   if(!j.miss.length&&!j.silent.length)tips.push('<b>🌟 ก้าวต่อไป</b> รอบหน้าลองไม่มองบท แล้วคุยให้เหมือนคุยกันจริง');
-  if(!body)tips.push('<b>🎭 เช็กกันเอง</b> สบตา ยิ้ม และใช้ท่าทางแล้วหรือยัง');
-  pan.innerHTML=`<div class="verdict ${j.pass?'yes':'soon'}" role="status"><strong>${j.pass?'✅ ผ่านแล้ว!':'💪 ยังไม่ผ่าน อีกนิดเดียว'}</strong><span>${j.pass?(j.good===n?'พูดชัดเจน สื่อสารได้ดีมาก':alone?'สื่อสารรู้เรื่องแล้ว เก่งมาก':'ท่าทางช่วยให้สื่อสารรู้เรื่อง เก่งมาก'):'ลองใหม่ได้เรื่อย ๆ ไม่จำกัดครั้ง'}</span><span>ระบบฟังออก ${j.good} จาก ${n} ประโยค</span></div>
+  tips.push('<b>🎭 เช็กกันเอง</b> สบตา ยิ้ม และใช้ท่าทางแล้วหรือยัง');
+  pan.innerHTML=`<div class="verdict ${j.pass?'yes':'soon'}" role="status"><strong>${j.pass?'✅ ผ่านแล้ว!':'💪 ยังไม่ผ่าน อีกนิดเดียว'}</strong><span>${j.pass?(j.good===n?'พูดชัดเจน สื่อสารได้ดีมาก':'สื่อสารรู้เรื่องแล้ว เก่งมาก'):'ลองใหม่ได้เรื่อย ๆ ไม่จำกัดครั้ง'}</span><span>ระบบฟังออก ${j.good} จาก ${n} ประโยค</span><span>🙌 โชว์จอนี้ให้ครูดูได้เลย ผลไม่ถูกบันทึก</span></div>
    <ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>${again}`;bind();
-  if(j.pass){const d=LS.get('eb-rp'+sid(),{});d[id]=1;LS.set('eb-rp'+sid(),d);$$(`[data-cam="${id}"]`).forEach(b=>b.textContent=camLabel(id));party();tune([523,659,784,1047])}else tune([523,659],.14);
-  send('lesson',null,null,{activity:'Role-play หน้ากล้อง',title,result:j.pass?'ผ่าน':'ยังไม่ผ่าน',understood:j.good+'/'+n,gesture:body&&body.length?nice+'/'+body.length:'',mode:as==='AB'?'คู่':'เดี่ยว '+as});
+  if(j.pass){CAMOK.add(sid()+id);$$(`[data-cam="${id}"]`).forEach(b=>b.textContent=camLabel(id));party();tune([523,659,784,1047])}else tune([523,659],.14);
   setTimeout(()=>{if(!closed&&c.classList.contains('done'))sayNow(en)},900)}
  ready();open();$('[data-as]',pan).focus({preventScroll:true});
 }
-const camLabel=id=>'🎥 เปิดกล้อง แสดงบทบาท'+(LS.get('eb-rp'+sid(),{})[id]?' ✅':'');
+/* Passed marks live in memory only: nothing from the camera role-play is saved or sent. */
+const CAMOK=new Set();
+const camLabel=id=>'🎥 เปิดกล้อง แสดงบทบาท'+(CAMOK.has(sid()+id)||LS.get('eb-rp'+sid(),{})[id]?' ✅':'');
 
 /* ---------- role play ---------- */
 function roleplay(box,id,lines,aMale){
  /* lines: [who, text with {0}, {0:[options]}, answerIndex list] */
  const saved=LS.get('eb-r-'+id+sid(),{});let micOff=false;
- box.innerHTML=`<div class="roles"><button type="button" class="mint" data-m="all">▶ ฟังทั้งบท</button><button type="button" data-m="A">🎤 ฉันพูดบท A</button><button type="button" data-m="B">🎤 ฉันพูดบท B</button><button type="button" data-m="swap">🔄 พูดสลับกัน</button><button type="button" class="sun" data-cam="${id}">${camLabel(id)}</button><button type="button" data-stop>⏹ หยุด</button></div><div class="status th"></div>`
+ box.innerHTML=`<div class="roles"><button type="button" class="pink bigcam" data-cam="${id}">${camLabel(id)}</button><button type="button" class="mint" data-m="all">▶ ฟังทั้งบท</button><button type="button" data-m="A">🎤 ฉันพูดบท A</button><button type="button" data-m="B">🎤 ฉันพูดบท B</button><button type="button" data-m="swap">🔄 พูดสลับกัน</button><button type="button" data-stop>⏹ หยุด</button></div><div class="status th"></div>`
  +lines.map((l,i)=>{let n=0;return `<div class="line ${l[0]}" data-i="${i}"><span class="who">${l[0]}</span><div style="flex:1;min-width:0"><div>${esc(l[1]).replace(/\{\}/g,()=>{const k=i+'-'+(n++);return `<select data-b="${k}" aria-label="เติมคำ"><option value="">เลือกคำ…</option>${l[2][n-1].map(o=>`<option ${saved[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`})}</div><div class="act"></div></div></div>`}).join('');
  $$('select',box).forEach(s=>s.onchange=()=>{saved[s.dataset.b]=s.value;LS.set('eb-r-'+id+sid(),saved)});
  const textOf=i=>{let n=0;return lines[i][1].replace(/\{\}/g,()=>saved[i+'-'+(n++)]||(lines[i][2][n-1][0]))};
@@ -1122,7 +1084,7 @@ const P=[
  init(b){fields(b);const e=$('#essay',b),c=()=>{const n=e.value.trim().split(/\s+/).filter(Boolean).length;$('#wc',b).textContent=n+' คำ'+(n>=80&&n<=100?' ✅':'');return n};e.addEventListener('input',c);c();
   $('#sendw',b).onclick=()=>{const n=c();if(n<80||n>100){toast('เขียนให้ได้ 80–100 คำก่อน (ตอนนี้ '+n+' คำ)');return}if(!hasName()){toast('กรอกชื่อ ชั้น เลขที่ ที่หน้าปกก่อน');return}send('lesson',null,null,{activity:'Writing',topic:$('#topic',b).value,text:e.value})}}},
 {t:'Speaking · Student Life Situations',i:'🗣️',html:()=>head(9)+`<div class="body">${sec('A','Useful Expressions','สำนวนที่ใช้ในสถานการณ์ต่าง ๆ')}<div class="grid">${EXPR.map(g=>`<div class="card"><b>${g[0]}</b><div class="th">${g[1]}</div>${g[2].map(t=>`<p class="say" data-say="${esc(t.replace(/…/g,''))}">${esc(t)}</p>`).join('')}</div>`).join('')}</div>
- ${sec('B','Role-play: Choose a Situation','เลือกสถานการณ์')}<div class="grid">${SITS.map((s,i)=>`<button type="button" class="card" data-sit="${i}" style="border-radius:18px"><img src="${IMG['t'+(i+1)]}" alt=""><div>${s[0]}</div><div class="th">${s[1]}</div></button>`).join('')}</div>
+ ${sec('B','Role-play: Choose a Situation','เลือกสถานการณ์ แล้วกด 🎥 เปิดกล้องแสดงได้เลย')}<div class="grid">${SITS.map((s,i)=>`<button type="button" class="card" data-sit="${i}" style="border-radius:18px"><img src="${IMG['t'+(i+1)]}" alt=""><div>${s[0]}</div><div class="th">${s[1]}</div></button>`).join('')}</div>
  <div id="sitbox"></div>
  ${sec('C','Plan & Speak','วางแผนและฝึกพูด')}<p>Plan: Write key words</p>${[1,2,3,4,5].map(i=>`<input data-f="key${i}" aria-label="คำสำคัญ ${i}" placeholder="${i}." style="margin:3px 0">`).join('')}
  <p>Practice: แต่งบทของตัวเอง</p>${['A','B','A','B','A','B'].map((w,i)=>`<div class="tpl"><b>${w}:</b><input data-f="own${i}" aria-label="ประโยค ${i+1} ของ ${w}"></div>`).join('')}<button type="button" class="sun" id="mine">🎭 ฝึกพูดบทของฉัน</button><div id="minebox"></div>
@@ -1140,7 +1102,7 @@ const P=[
 const TH=['วัดความรู้ก่อนเรียน','คำศัพท์ 40 คำ','แบบฝึกคำศัพท์','ฝึกฟัง','ฝึกสนทนา','ฝึกอ่าน','อ่านจับใจความ','เขียนอีเมลถึงครู','ฝึกเขียน','พูดตามสถานการณ์','วัดความรู้หลังเรียน','จบบทเรียน'];
 P.splice(1,0,{t:'เมนู',i:'🏠',html:()=>{const d=LS.get('eb-done'+sid(),{}),name=(student().name||'').trim(),lessons=P.slice(2,GAME),n=lessons.filter((p,k)=>d[k+2]).length;
  return `<div class="menu"><header class="mhead"><div class="mtext"><span class="kicker">Unit 3 · Campus Survival</span><h1>${name?'สวัสดี '+esc(name):'เมนูบทเรียน'}</h1><p>วันนี้อยากเรียนอะไร แตะได้เลย</p><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${lessons.length}" aria-valuenow="${n}"><i style="width:${n/lessons.length*100}%"></i></div><small>เรียนแล้ว ${n} / ${lessons.length}</small></div><img src="${IMG.cover}" alt=""></header>
- <div class="tiles"><button type="button" class="tile gtile${d[GAME]?' done':''}" data-go="${GAME}"><img src="${IMG.ic12}" alt=""><span class="gt"><span class="name">ป้ายคำวิ่ง ลุ้นกาชาปอง</span><span class="sub">เกมคำศัพท์ 40 คำ เล่นเองหรือแบตเทิลเป็นกลุ่ม</span></span>${d[GAME]?'<em>✅</em>':''}</button>${lessons.map((p,k)=>`<button type="button" class="tile t${k%5}${d[k+2]?' done':''}" data-go="${k+2}"><span class="num">${k+1}</span><img src="${IMG['ic'+k]}" alt=""><span class="name">${p.t}</span><span class="sub">${TH[k]||''}</span>${d[k+2]?'<em>✅</em>':''}</button>`).join('')}</div><button type="button" class="back" data-go="0">📕 กลับหน้าปก</button></div>`}});
+ <div class="tiles"><button type="button" class="tile gtile${d[GAME]?' done':''}" data-go="${GAME}"><img src="${IMG.ic12}" alt=""><span class="gt"><span class="name">ป้ายคำวิ่ง ลุ้นกาชาปอง</span><span class="sub">เกมคำศัพท์ 40 คำ เล่นเองหรือแบตเทิลเป็นกลุ่ม</span></span>${d[GAME]?'<em>✅</em>':''}</button><button type="button" class="tile gtile camtile" data-go="6"><img src="${IMG.ic4}" alt=""><span class="gt"><span class="name">🎥 โรลเพลย์หน้ากล้อง</span><span class="sub">เปิดกล้อง พูดกับเพื่อน แล้วรู้ผลทันที</span></span></button>${lessons.map((p,k)=>`<button type="button" class="tile t${k%5}${d[k+2]?' done':''}" data-go="${k+2}"><span class="num">${k+1}</span><img src="${IMG['ic'+k]}" alt=""><span class="name">${p.t}</span><span class="sub">${TH[k]||''}</span>${d[k+2]?'<em>✅</em>':''}</button>`).join('')}</div><button type="button" class="back" data-go="0">📕 กลับหน้าปก</button></div>`}});
 const EXPR=[['Asking for Information','ถามข้อมูล',['Excuse me, could you tell me where …?','Do you know if …?','How can I get to …?','Is there … near here?','What time does … open?']],['Making a Request','ขอความช่วยเหลือ',['Could you please …?','Can you help me with …?','I need …, please.','Would it be possible to …?','I was wondering if you could …?']],['Giving Suggestions','ให้คำแนะนำ',['You should …','I suggest …','How about …?','Why don’t you …?','It might be a good idea to …']],['Responding','ตอบกลับ',['Sure, no problem.','Of course.','I’m happy to help.','That’s a good idea.','Let me check for you.']]];
 const SITS=[
 ['Ask for help at the IT Help Desk.','ขอความช่วยเหลือที่ศูนย์ IT',[['A','Excuse me, can you help me with my {}?',[['password','laptop','Wi-Fi']]],['B','Sure, no problem. What happened?'],['A','I can’t {} it.',[['use','open','connect to']]],['B','Let me check for you.'],['A','Thank you so much.'],['B','You’re welcome.']]],
